@@ -6,7 +6,8 @@ How much should a brand reorder, and when? A walkthrough of the replenishment lo
 
 ## Links
 
-- **Slides:** [Billy's Bears: Data Science in Context](https://claude.ai/artifact/E7ucjvjaanyriT2aZowtmX)
+- **Slides (PDF):** [`slides.pdf`](slides.pdf)
+- **Slides (interactive):** [Billy's Bears: Data Science in Context](https://claude.ai/artifact/E7ucjvjaanyriT2aZowtmX)
 - **Live dashboard demo:** [Billy's Bears Inventory](https://claude.ai/artifact/TrcXCbQbAe9bLJ8oQPriNx)
 - **R example:** [`in_stock_velocity.R`](in_stock_velocity.R)
 
