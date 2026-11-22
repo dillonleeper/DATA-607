@@ -1,0 +1,128 @@
+---
+title: "Discussion 11: Analyzing the Letterboxd Recommender"
+author: "Dillon Leeper"
+date: "2026-11-16"
+format: html
+---
+
+## Introduction
+
+I picked Letterboxd because I love movies, and I love rating things, and I love grouping things by category. Letterboxd makes me want to watch more films because then I get to rank them and review them later. That loop is the reason I use it, and it is also the reason it is a good system to analyze.
+
+Letterboxd is a film only site. It is for tracking films you have watched, saving films you want to see, and telling friends what is good. This report looks at how it recommends films, first through Scenario Design for the company and for its members, then by reverse engineering what I could see on the site while logged in and logged out, and finally with specific ideas to improve it.
+
+I have logged 49 films, 10 this year, and I follow 1 member. That matters for what I saw, and I note it where it matters.
+
+## 1. Scenario Design for Letterboxd, the Organization
+
+Scenario Design asks three questions: who are the target users, what are their goals, and what scenarios help them reach those goals? I answer those questions first for Letterboxd as a company.
+
+### Who are the target users?
+
+Letterboxd wants film lovers who will log often, not just browse once. That includes heavy loggers who rate and review everything, list makers who group films by theme, and casual watchers who check what is popular before picking a film for the night.
+
+### What are their goals?
+
+Letterboxd wants people to keep coming back, to log films after they watch them, and to build a record of taste over time. More logging means more data on what people like, more lists and reviews to show other members, and more reason for members to pay for Pro or Patron. The homepage counter I saw, more than 4.1 billion films watched and more than 20 million members, shows scale is part of the goal too.
+
+### What scenarios help them reach those goals?
+
+Three scenarios matter most. First, a member watches a film and logs it right away, with a star rating, a like, and maybe a short review. Second, a member opens the Films page to find a next film, and sees Popular Films This Week. Third, a member makes a list, for example films with the best endings, and other members find that list and follow it. Each of those keeps the member on the site and adds data Letterboxd can use.
+
+## 2. Scenario Design for Members, the Customers
+
+I answer the same three questions again, this time for the people using Letterboxd.
+
+### Who are the target users?
+
+There are at least two kinds of members. A casual watcher wants a quick pick for tonight. A heavy logger wants to track everything, rank films, and group them by category. I am pretty casual on this app. I have logged 49 films, 10 this year. I do like rating films and putting them in lists when I log one, but I am not logging every day.
+
+### What are their goals?
+
+For a casual watcher, the goal is simple: find a good film to watch next without spending a long time searching. For a heavy logger, the goals are different: keep a complete diary, see how my taste compares with friends, and discover films that fit the categories I care about. My goals sit closer to the casual side: find a good film, log it when I watch it, rank it and group it, and discover films that fit the categories I care about, without needing a complete diary. For both groups, a shared goal is to trust the pick. A recommendation that feels random does not help.
+
+### What scenarios help them reach those goals?
+
+First, after I finish a film I liked, I want to see similar films right away. Second, when I have an open evening, I want a short list of films I have not seen that match my taste, not a list of 1 million films. Third, I want to see what friends I trust are watching and liking, because a friend with similar taste is often a better signal than a sitewide popularity chart.
+
+## 3. Reverse Engineering: How It Seems to Work Now
+
+Letterboxd says it views the whole site as one big, organic recommendation engine, and that it does not have a section specifically labeled as recommendations. That matches what I saw. The recommendations are spread across the homepage, the Films page, film pages, and the unseen films page. I checked the public pages on November 16, 2026, and then checked the same pages while logged in as myself.
+
+### Homepage and Films page
+
+Logged out, the homepage showed Just Reviewed, Popular Reviews This Week, Popular Lists, Popular Reviewers, Recent Stories, Recent Showdowns, and Recent News. There was no section labeled Recommendations or For You, and no Popular This Week or Popular with Friends row.
+
+Logged in, the homepage welcomed me back and said "This homepage will become customized as you follow active members on Letterboxd." The sections were New on Letterboxd, Popular on Letterboxd, Latest News, Popular Reviews This Week, Popular Lists, Recent Stories, Recent Showdowns, and Recent News. Again, there was no For You row and no Popular with Friends row. A text search for "Friends" returned nothing.
+
+The Films page was blocked for the public browser, with only the text "Your request was blocked." It did load while I was logged in. It showed Browse By, with Year, Rating, Popular, Genre, Service, and Other, plus Popular Films This Week, Just Reviewed, Popular Reviews This Week, Crew Picks, and Popular Reviewers. There was still no Popular with Friends row and no For You row.
+
+Popular Films This Week on November 16 was led by Godzilla Minus Zero, Wild Horse Nine, Primetime, Wildwood, You Can See Everything, and Resident Evil. Each film showed watched, in lists, and liked counts. For example, Resident Evil had 2.2 million watched, 301K lists, and 858K liked. The Hunger Games (2012) had 5.8 million watched, 348K lists, and 1.7 million liked. This is popularity as a recommendation signal, and it is the same for every member.
+
+The missing Friends row is likely tied to my account. I follow only 1 member, Edward, and I have 1 follower. The homepage note about customization makes sense here: with almost no follows, Letterboxd has little social signal to show me.
+
+### Unseen films
+
+Letterboxd help points to a selection of films you have not seen, based on your watched and liked films. It says you need to use the heart icon on a few films to get meaningful results, and that this method does not consider your ratings.
+
+I opened that page while logged in: https://letterboxd.com/films/by/your-interest-liked/?filters=hide-watched
+
+It showed "There are 1,278,096 films matching your filters." The sort was Your Interests, and the footer said "Powered by Nanocrowd." The Hide watched films filter was checked. There was no explanation for why any single film was picked.
+
+The first films in order were Joker (2019), The Boy and the Beast (2015), Astro Boy (2009), One Piece: Baron Omatsuri and the Secret Island (2005), Deep Sea (2023), Pokemon the Movie: I Choose You! (2017), Taxi Driver (1976), Priscilla (2023), The Boy and the Heron (2023), and The Lego Movie (2014). Later in the list were Dune: Part Two (2024), Fantastic Mr. Fox (2009), Coraline (2009), and The Lord of the Rings: The Fellowship of the Ring (2001).
+
+That list is broad, not a short curated set. It also includes TV titles, such as Midnight Mass, Adventure Time: Fionna and Cake, and Undone, even though Letterboxd is a film site. That is a useful detail: the ranking is broad and it does not filter cleanly to films only.
+
+### Film pages: Similar Films, themes, and nanogenres
+
+Many film pages have a Similar Films list, Powered by Nanocrowd, plus themes and nanogenres.
+
+For Mad Max: Fury Road (2015), the average was 4.2. It was watched by 3,405,259 members, in 438,947 lists, and liked by 1,206,050 members. Similar Films were Extraction 2 (2023), Terminator 2: Judgment Day (1991), Extraction (2020), 6 Underground (2019), Mission: Impossible - Dead Reckoning (2023), and Mission: Impossible - Fallout (2018). Genres were Science Fiction, Adventure, and Action. Nanogenres included "Action, Excitement, Destruction" (118 films) and "Bloody, Guns, Driving" (24 films).
+
+For a film from my own diary, Whalefall (2026), I logged it on October 17, 2026, rated it 4.5 stars, liked it, and wrote "this made whales seem awesome!!" The site average was 4.4. It was watched by 203,674 members, in 49,529 lists, and liked by 61,325 members. Similar Films were In the Heart of the Sea (2015), I Never Sang for My Father (1970), The Mehta Boys (2024), The Thing with Feathers (2025), Sanctum (2011), and Orca (1977). The only genre listed was Thriller. Themes were Moving Relationship Stories, Emotional And Heartfelt Family Dramas, Heartbreaking And Moving Family Drama, and Powerful Stories Of Heartbreak And Suffering. Nanogenres included "Emotion, Troubled, Overcome" (106 films) and "Relationships, Cry, Moving" (118 films).
+
+That Whalefall example shows how the system works in practice. The Similar Films are not just the same genre. They share themes and nanogenres, such as emotional family stories and survival at sea. That is why I group films by category: the categories on Letterboxd are more specific than genre alone.
+
+### Average rating
+
+Letterboxd help says the average rating is a weighted calculation, not a straight mean. Only one rating per member counts, specifically the most recent rating that member cast. Weightings depend on the number of ratings and other heuristics, and a film with only a handful of five star ratings is weighted down. It also identifies unusual patterns of rating activity. Letterboxd says "We do not disclose the specifics of our weighting approach."
+
+Liking and rating are different signals. Liking, with a heart, builds up your Profile and Likes pages. Star ratings give your friends a better idea of how much you loved or hated a film, appear on your Ratings page and in friends' activity feeds, and can later be used to sort films. For the unseen films page, only likes count, not star ratings.
+
+### What signals it appears to use
+
+From what I saw, Letterboxd appears to use watched history, likes and hearts, Nanocrowd themes and nanogenres and Similar Films, aggregate watched, liked, and list counts, a weighted average rating, and social and popularity signals such as popular reviews, lists, reviewers, Top 500 rank, and fans. I did not see a personalized collaborative filtering algorithm described on the public pages.
+
+## 4. Recommendations to Improve It
+
+### 1. Add a "because you liked X" explanation
+
+The unseen films page gives no reason for any pick. It only says Sort by Your Interests and Powered by Nanocrowd. Add one short line under each film, for example "Because you liked Whalefall" or "Similar nanogenre: Emotion, Troubled, Overcome." That would help the user goal of trusting the pick, and it would help Letterboxd because members would be more likely to watch a film they understand why they were shown.
+
+### 2. Use star ratings as well as hearts, and fix the cold start
+
+Right now the unseen films method does not consider star ratings, only hearts. That wastes data. I rate films 4.5 stars often, and that should count. Letterboxd should use both hearts and high star ratings to rank unseen films, and it should ask new members to heart or rate 5 to 10 films when they join, so the unseen films page is useful from the start instead of showing more than 1.2 million matches with no clear order.
+
+### 3. Make the social side work when you follow almost no one
+
+My homepage and Films page had no Popular with Friends row, likely because I follow only 1 member. Instead of showing nothing, Letterboxd should explain that gap and help fix it. For example, show a short prompt: "Follow more active members to see Popular with Friends," with three suggested members who log films like the ones I liked. That serves the member goal of discovering through trusted taste, and it serves the company goal of more follows and more activity.
+
+A smaller fix in the same area is to filter TV titles out of the unseen films list, or label them clearly. Midnight Mass and Undone are not films, and showing them on a film site weakens trust in the ranking.
+
+## Conclusion
+
+Letterboxd works best as a logging and grouping tool, and its recommendations work best when they build on that logging. Similar Films, themes, and nanogenres are strong, and they match how I think about films by category. The weak parts are the lack of explanations, the fact that star ratings do not feed the unseen films page, and the empty social row for a member who follows only one person. Fixing those three would make the recommendations clearer, more personal, and more useful, without changing what makes Letterboxd good in the first place.
+
+## Sources
+
+- Letterboxd homepage, https://letterboxd.com/
+- Letterboxd Films page, https://letterboxd.com/films/
+- Letterboxd unseen films page, https://letterboxd.com/films/by/your-interest-liked/?filters=hide-watched
+- Letterboxd film page for Mad Max: Fury Road, https://letterboxd.com/film/mad-max-fury-road/
+- Letterboxd film page for Whalefall, https://letterboxd.com/film/whalefall/
+- "Can Letterboxd generate recommendations for me?", https://support.letterboxd.com/hc/en-us/articles/15178828078223-Can-Letterboxd-generate-recommendations-for-me
+- "How is the average rating calculated for a film?", https://support.letterboxd.com/hc/en-us/articles/15269023950223-How-is-the-average-rating-calculated-for-a-film
+- "What's the difference between liking and rating a film?", https://support.letterboxd.com/hc/en-us/articles/15178774202383-What-s-the-difference-between-liking-and-rating-a-film
+- Greg Linden, Brent Smith, and Jeremy York (2003). Amazon.com Recommendations: Item-to-Item Collaborative Filtering. IEEE Internet Computing.
+- Alex Spangher (2015). Building the Next New York Times Recommendation Engine.
+- Bruce D. Temkin (2004). Scenario Design: A Disciplined Approach to Customer Experience. Forrester Research.
