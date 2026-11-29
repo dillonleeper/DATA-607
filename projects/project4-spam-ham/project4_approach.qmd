@@ -1,0 +1,65 @@
+---
+title: "Project 4 Approach: Does a 2002 Spam Filter Still Work in 2026?"
+subtitle: "DATA 607"
+author: "Your Name"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+---
+
+## Research question
+
+Spam filters learn from examples of past spam. Spam changes over time, though: the scams, products and wording all move on. In this project I train a spam classifier on email from around 2002 and test whether it can still recognize spam from 2026. That tells me how well a text classifier holds up when the documents it sees differ from the ones it learned from.
+
+## Data
+
+### Training data
+
+The [Apache SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/):
+
+| Archive | Contents |
+|---|---|
+| `20030228_easy_ham` | about 2,500 legitimate emails |
+| `20030228_spam` | about 500 spam emails |
+
+Each email is a separate text file, and its label (spam or ham) comes from the folder it's in.
+
+### Test data
+
+1. **Held-out SpamAssassin emails.** I'll set aside 20% of the corpus before training, split so both sets have the same share of spam. This checks how well the model works on emails like the ones it learned from.
+2. **My own 2026 emails.** I'll export emails from my spam folder **[and a sample of normal emails from my inbox]** as `.eml` files. This is the real-world test of whether the model still works on modern email.
+
+## Data preparation
+
+- Read each email and keep only the subject line and body. I'll drop headers like server names and IP addresses so the model learns from what the email *says*, not where it came from.
+- Clean the text: remove HTML tags, decode encoded characters, and replace URLs, email addresses, dollar signs and numbers with placeholder tokens.
+- Tokenize into words with `tidytext`, remove stop words, and stem words so related forms (e.g. "offer", "offers", "offered") count as one feature.
+
+## Method
+
+I'll use a **Naive Bayes classifier**, the classic method for spam filtering. It estimates how likely each word is to appear in spam versus ham, then labels a new email with the class that best explains its words. I plan to write the calculations myself with `tidyverse` so each step is visible, then compare my results against a package implementation to check my work.
+
+## Evaluation
+
+- **Baseline:** compare against a "classifier" that labels every email as ham. Because most of the corpus is ham, this already gets high accuracy, which shows why accuracy alone can be misleading.
+- **Confusion matrix and metrics:** accuracy, precision, recall, and false positive rate.
+- **Two kinds of mistakes:** I'll treat flagging a real email as spam (a false positive) as more serious than missing a spam email. I'll also test how changing the model's confidence threshold trades one kind of mistake for the other.
+- **Comparison:** how performance on 2026 email compares to the held-out 2002 email.
+
+## Error analysis
+
+- Look at the words that most strongly indicate spam and ham, and check whether they make sense.
+- Look at specific emails the model got wrong and explain why.
+- For my 2026 spam, find which types the model catches and which slip through. For example, modern phishing or delivery scams may use words that never appeared in 2002 spam.
+
+## Expected challenges and limitations
+
+- The training data is over 20 years old, and the ham is mostly technical mailing lists, so it may not represent typical email.
+- My spam folder was labeled by my email provider, which can make mistakes.
+- **Privacy:** I won't publish the contents of my personal emails. I'll report only aggregate results, and the email files won't be included in anything public.
+
+## Tools and deliverables
+
+R and Quarto (`tidyverse`, `tidytext`, `SnowballC`). The final deliverable will be a rendered report **[published to RPubs / with code on GitHub, whatever the rubric requires]**.

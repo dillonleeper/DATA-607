@@ -1,0 +1,6 @@
+# SpamAssassin archives and unpacked emails (downloaded by the code)
+data/
+
+# Personal emails exported from my own inbox / spam folder: never commit
+my_emails/
+*.eml
