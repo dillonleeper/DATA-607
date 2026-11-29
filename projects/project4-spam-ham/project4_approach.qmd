@@ -19,17 +19,17 @@ Spam filters learn from examples of past spam. Spam changes over time, though: t
 
 The [Apache SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/):
 
-| Archive | Contents |
-|---|---|
+| Archive             | Contents                      |
+|---------------------|-------------------------------|
 | `20030228_easy_ham` | about 2,500 legitimate emails |
-| `20030228_spam` | about 500 spam emails |
+| `20030228_spam`     | about 500 spam emails         |
 
 Each email is a separate text file, and its label (spam or ham) comes from the folder it's in.
 
 ### Test data
 
-1. **Held-out SpamAssassin emails.** I'll set aside 20% of the corpus before training, split so both sets have the same share of spam. This checks how well the model works on emails like the ones it learned from.
-2. **My own 2026 emails.** I'll export emails from my spam folder **[and a sample of normal emails from my inbox]** as `.eml` files. This is the real-world test of whether the model still works on modern email.
+1.  **Held-out SpamAssassin emails.** I'll set aside 20% of the corpus before training, split so both sets have the same share of spam. This checks how well the model works on emails like the ones it learned from.
+2.  **My own 2026 emails.** I'll export emails from my spam folder **\[and a sample of normal emails from my inbox\]** as `.eml` files. This is the real-world test of whether the model still works on modern email.
 
 ## Data preparation
 
@@ -62,4 +62,4 @@ I'll use a **Naive Bayes classifier**, the classic method for spam filtering. It
 
 ## Tools and deliverables
 
-R and Quarto (`tidyverse`, `tidytext`, `SnowballC`). The final deliverable will be a rendered report **[published to RPubs / with code on GitHub, whatever the rubric requires]**.
+R and Quarto (`tidyverse`, `tidytext`, `SnowballC`). I'll keep building in this same file for the code base, with the code and rendered report in my GitHub repository and the report published to RPubs.
