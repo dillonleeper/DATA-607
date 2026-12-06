@@ -1,0 +1,334 @@
+---
+title: "Have Movie Posters Gotten Darker and Busier?"
+subtitle: "DATA 607 Final Project"
+author: "Dillon Leeper"
+date: today
+format:
+  html:
+    toc: true
+    code-fold: true
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(tidyverse)
+library(broom)
+library(farver)
+library(knitr)
+
+# All data is read from GitHub or IMDb, so this file runs on any computer.
+gh <- "https://raw.githubusercontent.com/dillonleeper/DATA-607/main/final-project/data/"
+
+theme_set(theme_minimal(base_size = 12))
+```
+
+## Motivation
+
+I grew up on movies, and the poster is the first piece of a film most people see. People often say modern posters are darker and more crowded than older ones. This project measures whether that's true for about 2,000 popular English-language movies released between 1980 and 2025.
+
+**Research questions**
+
+1. Have poster **brightness**, **saturation** and **busyness** changed over time?
+2. Do they differ by **genre** (action, adventure, comedy, drama, horror, romance, science fiction)?
+
+## Workflow
+
+I followed the OSEMN workflow:
+
+| Step | What I did | Where |
+|---|---|---|
+| **Obtain** | TMDB API (JSON): movies, genres, poster images. IMDb public dataset (TSV): ratings | `R/01_get_tmdb.R`, `R/02_download_posters.R`, IMDb read below |
+| **Scrub** | Parse dates, split multi-genre strings, assign a primary genre, join on IMDb ID | this report |
+| **Explore** | Turn each poster into numbers; summary statistics and distributions | `R/03_poster_features.R`, this report |
+| **Model** | Linear regression on year; ANOVA across genres | this report |
+| **iNterpret** | Trend charts, color timeline, conclusions | this report |
+
+The API and image steps run once, outside this report, because they need a TMDB API key and take a while. Their outputs are saved as CSVs in my GitHub repo, so anyone can reproduce the analysis without an API key.
+
+## Obtain
+
+### Source 1: TMDB API (JSON)
+
+For each year from 1980 to 2025, `R/01_get_tmdb.R` asks TMDB's `/discover/movie` endpoint for the 45 English-language films with the most votes, then calls `/movie/{id}` for each film's IMDb ID, genres and poster. `R/02_download_posters.R` downloads every poster.
+
+```{r load-tmdb}
+tmdb <- read_csv(paste0(gh, "tmdb_movies.csv"), show_col_types = FALSE)
+glimpse(tmdb)
+```
+
+### Source 2: poster measurements (computed from the images)
+
+`R/03_poster_features.R` reads each poster as a height × width × 3 array of red/green/blue values and measures:
+
+- **brightness**: average luminance, from 0 (black) to 1 (white)
+- **saturation**: average color intensity, from 0 (gray) to 1 (vivid)
+- **edge_density**: share of pixels on a sharp edge (Sobel filter). Faces, text and objects add edges, so busier posters score higher
+- **n_colors**: number of distinct colors (out of 512 rounded colors) that cover at least 0.1% of the poster
+- **color1–3**: the three dominant colors found by **k-means clustering** (k = 5) in Lab color space
+
+```{r load-features}
+features <- read_csv(paste0(gh, "poster_features.csv"), show_col_types = FALSE)
+glimpse(features)
+```
+
+### Source 3: IMDb ratings (TSV)
+
+IMDb publishes its ratings as a compressed, tab-separated file. I read it directly from IMDb, so the ratings here are always current.
+
+```{r load-imdb}
+#| cache: true
+imdb <- read_tsv("https://datasets.imdbws.com/title.ratings.tsv.gz",
+                 na = "\\N", show_col_types = FALSE)
+nrow(imdb)
+```
+
+## Scrub
+
+```{r scrub}
+study_genres <- c("Action", "Adventure", "Comedy", "Drama",
+                  "Horror", "Romance", "Science Fiction")
+
+movies <- tmdb |>
+  mutate(release_date = as.Date(release_date),          # text -> date
+         year         = as.integer(format(release_date, "%Y"))) |>
+  inner_join(features, by = "tmdb_id") |>
+  left_join(imdb, by = c("imdb_id" = "tconst")) |>
+  rename(imdb_rating = averageRating, imdb_votes = numVotes)
+
+# Genres come as one string ("Action|Adventure|Science Fiction").
+# Wide -> long: one row per movie-genre pair.
+movie_genres <- movies |>
+  select(tmdb_id, genres) |>
+  separate_longer_delim(genres, delim = "|") |>
+  rename(genre = genres)
+
+# A film can belong to several genres. For the ANOVA each film needs exactly
+# one group, so I use its first listed genre among the seven I study
+# (TMDB lists the most important genre first).
+primary <- movie_genres |>
+  filter(genre %in% study_genres) |>
+  group_by(tmdb_id) |>
+  slice(1) |>
+  ungroup() |>
+  rename(primary_genre = genre)
+
+movies <- movies |> left_join(primary, by = "tmdb_id")
+
+tibble(
+  `Movies with a poster measured`    = nrow(movies),
+  `Matched to IMDb ratings`          = sum(!is.na(movies$imdb_rating)),
+  `In one of the seven genres`       = sum(!is.na(movies$primary_genre))
+) |> kable()
+```
+
+```{r genre-counts}
+movies |>
+  count(primary_genre, sort = TRUE) |>
+  kable(col.names = c("Primary genre", "Movies"))
+```
+
+## Explore
+
+```{r summary-stats}
+# Wide -> long again: one row per movie per measurement, so all four
+# measurements can be summarized and plotted with the same code.
+features_long <- movies |>
+  select(tmdb_id, year, primary_genre,
+         brightness, saturation, edge_density, n_colors) |>
+  pivot_longer(brightness:n_colors, names_to = "measure", values_to = "value")
+
+features_long |>
+  group_by(measure) |>
+  summarise(mean = mean(value), sd = sd(value),
+            min = min(value), median = median(value), max = max(value)) |>
+  kable(digits = 3)
+```
+
+```{r distributions}
+#| fig-height: 5
+ggplot(features_long, aes(value)) +
+  geom_histogram(bins = 40, fill = "grey40") +
+  facet_wrap(~ measure, scales = "free") +
+  labs(title = "Distribution of each poster measurement", x = NULL, y = "Movies")
+```
+
+### Sanity check: do the numbers match what the posters look like?
+
+The posters with the lowest and highest score on each measure should look like what the measure claims.
+
+```{r extremes}
+movies |>
+  select(title, year, brightness, edge_density) |>
+  arrange(brightness) |>
+  slice(c(1:3, (n() - 2):n())) |>
+  kable(digits = 3, caption = "Darkest and brightest posters")
+```
+
+## Model
+
+### 1. Have posters changed over time?
+
+For each measure I fit a linear regression on release year. The slope shows how much the measure changes per year. I multiply it by 10 to show the change per decade.
+
+```{r trend-models}
+trend_models <- features_long |>
+  group_by(measure) |>
+  group_modify(\(d, ...) tidy(lm(value ~ year, data = d), conf.int = TRUE)) |>
+  filter(term == "year") |>
+  ungroup() |>
+  mutate(change_per_decade = estimate * 10)
+
+trend_models |>
+  select(measure, change_per_decade, conf.low, conf.high, p.value) |>
+  mutate(across(c(conf.low, conf.high), \(x) x * 10)) |>
+  kable(digits = 4, col.names = c("Measure", "Change per decade",
+                                  "95% CI low", "95% CI high", "p-value"))
+```
+
+```{r trend-chart}
+#| fig-height: 6
+yearly <- features_long |>
+  group_by(measure, year) |>
+  summarise(mean = mean(value), .groups = "drop")
+
+ggplot(yearly, aes(year, mean)) +
+  geom_line(colour = "grey60") +
+  geom_point(size = 1, colour = "grey30") +
+  geom_smooth(method = "lm", colour = "#C0392B", se = TRUE) +
+  facet_wrap(~ measure, scales = "free_y") +
+  labs(title = "Average poster measurements by release year",
+       subtitle = "Grey: yearly average. Red: linear trend with 95% confidence band",
+       x = "Release year", y = NULL)
+```
+
+Genre mix changes over time (for example, more superhero action films after 2000). So I also check whether the year trend holds after controlling for genre:
+
+```{r trend-with-genre}
+features_long |>
+  filter(!is.na(primary_genre)) |>
+  group_by(measure) |>
+  group_modify(\(d, ...) tidy(lm(value ~ year + primary_genre, data = d))) |>
+  filter(term == "year") |>
+  ungroup() |>
+  transmute(measure, change_per_decade = estimate * 10, p.value) |>
+  kable(digits = 4, caption = "Year trend after controlling for genre")
+```
+
+### 2. Do posters differ by genre?
+
+One-way ANOVA tests whether the average differs across the seven genres. Tukey's HSD then shows which pairs of genres differ.
+
+```{r anova}
+anova_results <- features_long |>
+  filter(!is.na(primary_genre)) |>
+  group_by(measure) |>
+  group_modify(\(d, ...) tidy(aov(value ~ primary_genre, data = d))) |>
+  filter(term == "primary_genre") |>
+  ungroup()
+
+anova_results |>
+  select(measure, df, statistic, p.value) |>
+  kable(digits = 4, col.names = c("Measure", "df", "F", "p-value"))
+```
+
+```{r genre-boxplot}
+#| fig-height: 6
+features_long |>
+  filter(!is.na(primary_genre)) |>
+  ggplot(aes(fct_reorder(primary_genre, value), value)) +
+  geom_boxplot(fill = "grey85", outlier.alpha = 0.3) +
+  facet_wrap(~ measure, scales = "free_x") +
+  coord_flip() +
+  labs(title = "Poster measurements by primary genre", x = NULL, y = NULL)
+```
+
+```{r tukey-brightness}
+movies |>
+  filter(!is.na(primary_genre)) |>
+  aov(brightness ~ primary_genre, data = _) |>
+  TukeyHSD() |>
+  tidy() |>
+  filter(adj.p.value < 0.05) |>
+  arrange(adj.p.value) |>
+  select(contrast, estimate, adj.p.value) |>
+  kable(digits = 4, caption = "Genre pairs with significantly different brightness (Tukey HSD)")
+```
+
+ANOVA assumes the groups have similar spread and roughly normal residuals. The Kruskal–Wallis test makes neither assumption, so I use it as a check:
+
+```{r kruskal}
+features_long |>
+  filter(!is.na(primary_genre)) |>
+  group_by(measure) |>
+  group_modify(\(d, ...) tidy(kruskal.test(value ~ primary_genre, data = d))) |>
+  ungroup() |>
+  select(measure, statistic, p.value) |>
+  kable(digits = 4, caption = "Kruskal–Wallis test (no normality assumption)")
+```
+
+## Interpret
+
+### Dominant poster colors over time
+
+Each tile below is one movie, colored by its poster's most dominant color (from k-means). Within each year the films are sorted from light to dark.
+
+```{r color-timeline}
+#| fig-height: 9
+color_tiles <- movies |>
+  filter(!is.na(primary_genre)) |>
+  mutate(lightness = decode_colour(color1, to = "lab")[, "l"]) |>
+  group_by(primary_genre, year) |>
+  arrange(desc(lightness), .by_group = TRUE) |>
+  mutate(rank = row_number()) |>
+  ungroup()
+
+ggplot(color_tiles, aes(year, rank, fill = color1)) +
+  geom_tile(colour = NA) +
+  scale_fill_identity() +
+  facet_wrap(~ primary_genre, ncol = 2, scales = "free_y") +
+  labs(title = "Most dominant poster color for each movie",
+       subtitle = "One tile per movie, sorted light to dark within each year",
+       x = "Release year", y = NULL) +
+  theme(axis.text.y = element_blank(), panel.grid = element_blank())
+```
+
+### Do posters relate to ratings?
+
+This is exploratory and not one of my main questions, but the IMDb data makes it easy to check:
+
+```{r ratings}
+movies |>
+  filter(!is.na(imdb_rating)) |>
+  lm(imdb_rating ~ brightness + saturation + edge_density + year, data = _) |>
+  tidy() |>
+  kable(digits = 4)
+```
+
+## Conclusions
+
+*To fill in once the full data is in:*
+
+- Did brightness, saturation or busyness change over time, by how much per decade, and was it significant?
+- Does the trend survive controlling for genre?
+- Which genres stand out (e.g. horror darkest)?
+
+## Limitations and challenges
+
+- **Re-release posters.** TMDB shows the poster its users voted most popular, which isn't always the original theatrical poster. *(Describe what I found when spot-checking, and what I did about it.)*
+- **Multiple genres.** Most films have 2–3 genres. I used the first one listed among my seven for the ANOVA, which simplifies things.
+- **Popularity bias.** "Most-voted on TMDB" favors films people still watch today, especially for older years.
+- **What busy means.** Edge density and color count are proxies. They capture texture and detail but not layout.
+- **Processing time.** *(How long the image step took, and what I did to speed it up.)*
+
+## Features not covered in class
+
+- Image processing in R: reading JPEGs as arrays, computing luminance and saturation, and edge detection with a Sobel filter
+- K-means clustering in Lab color space to extract dominant colors
+
+## Sources
+
+- TMDB API: <https://developer.themoviedb.org/docs>. *This product uses the TMDB API but is not endorsed or certified by TMDB.*
+- IMDb non-commercial datasets: <https://developer.imdb.com/non-commercial-datasets/>
