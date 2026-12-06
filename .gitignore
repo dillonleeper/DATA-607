@@ -14,3 +14,7 @@ rsconnect/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Final project: poster images are re-downloadable, only measurements are committed
+final-project/posters/
+.Rproj.user
