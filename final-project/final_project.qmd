@@ -5,13 +5,49 @@ author: "Dillon Leeper"
 date: today
 format:
   html:
+    css: styles.css
+    highlight-style: github-dark
     toc: true
+    toc-title: "On this page"
     code-fold: true
+    code-summary: "Show code"
     embed-resources: true
+    fig-width: 7.5
+    fig-height: 4.5
 execute:
   warning: false
   message: false
 ---
+
+```{r barcode}
+#| echo: false
+#| output: asis
+# The banner under the title: every poster in the study as one tile, colored
+# by its most dominant color. Columns are release years; within each year the
+# tiles go from lightest (top) to darkest (bottom).
+suppressPackageStartupMessages(library(tidyverse))
+data_url <- "https://raw.githubusercontent.com/dillonleeper/DATA-607/main/final-project/data/"
+
+barcode <- read_csv(paste0(data_url, "tmdb_movies.csv"), show_col_types = FALSE) |>
+  inner_join(read_csv(paste0(data_url, "poster_features.csv"), show_col_types = FALSE),
+             by = "tmdb_id") |>
+  mutate(year      = as.integer(substr(release_date, 1, 4)),
+         lightness = farver::decode_colour(color1, to = "lab")[, "l"]) |>
+  arrange(year, desc(lightness))
+
+tiles  <- paste0('<i style="background:', barcode$color1, '"></i>', collapse = "")
+labels <- paste0('<span style="grid-column:', seq(1980, 2020, 10) - 1979, ' / span 10">',
+                 seq(1980, 2020, 10), '</span>', collapse = "")
+
+cat('<div class="poster-barcode">',
+    '<div class="bars">', tiles, '</div>',
+    '<div class="years">', labels, '</div>',
+    '<p class="caption"><strong>Every poster in this report.</strong> ',
+    format(nrow(barcode), big.mark = ","),
+    ' movies, one tile each, colored by the poster\'s most dominant color. ',
+    'Columns are release years, 1980 to 2025. Within each year, lightest is at the top.</p>',
+    '</div>', sep = "")
+```
 
 ```{r setup}
 library(tidyverse)
@@ -295,6 +331,34 @@ ggplot(color_tiles, aes(year, rank, fill = color1)) +
   theme(axis.text.y = element_blank(), panel.grid = element_blank())
 ```
 
+### Why the darkening disappears once genre is controlled for
+
+Popular movies have shifted toward darker genres. The share of action, science fiction and horror films grew a lot after 2010:
+
+```{r genre-mix}
+#| fig-height: 4.5
+dark_genres <- c("Horror", "Science Fiction", "Action")
+
+genre_mix <- movies |>
+  filter(!is.na(primary_genre)) |>
+  mutate(decade = paste0(floor(year / 10) * 10, "s"),
+         group  = if_else(primary_genre %in% dark_genres,
+                          "Action, Sci-Fi, Horror (darker posters)",
+                          "Comedy, Romance, Drama, Adventure")) |>
+  count(decade, group) |>
+  group_by(decade) |>
+  mutate(share = n / sum(n)) |>
+  ungroup()
+
+ggplot(genre_mix, aes(decade, share, fill = group)) +
+  geom_col() +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c("grey25", "grey75")) +
+  labs(title = "Popular movies have shifted toward darker genres",
+       x = NULL, y = "Share of movies", fill = NULL) +
+  theme(legend.position = "bottom")
+```
+
 ### Do posters relate to ratings?
 
 This is exploratory and not one of my main questions, but the IMDb data makes it easy to check:
@@ -309,19 +373,24 @@ movies |>
 
 ## Conclusions
 
-*To fill in once the full data is in:*
+**Have posters gotten darker?** Only slightly, and not because poster design changed. Across all 2,070 movies, brightness drops by about 0.006 per decade on a 0–1 scale (p = 0.049). That's just barely significant and very small: over 45 years it adds up to less than a sixth of the typical difference between two posters. Once I control for genre, the trend disappears (p = 0.68). Within any one genre, posters are about as bright now as they were in 1980. What changed is which movies are popular. Action, science fiction and horror went from 32–39% of popular films in the 1980s–2000s to 61% in the 2020s, and those genres have the darkest posters. So people who say posters have gotten darker are noticing something real. The cause is the movies we watch, not how posters are designed.
 
-- Did brightness, saturation or busyness change over time, by how much per decade, and was it significant?
-- Does the trend survive controlling for genre?
-- Which genres stand out (e.g. horror darkest)?
+**Have posters gotten busier?** No. Neither edge density (p = 0.27) nor the number of distinct colors (p = 0.34) changed over time, with or without controlling for genre. I failed to reject the null hypothesis of no change.
+
+**What did change: saturation.** Posters have become more vivid, by about 0.012 per decade (p = 0.0001), and that trend holds within genres too (p = 0.004).
+
+**Genre matters much more than year.** All four measures differ strongly across genres (ANOVA and Kruskal–Wallis, all p < 0.001). Release year explains about 0.2% of the variation in brightness, while genre explains about 15%. Comedy posters are the brightest (average 0.50), and horror posters the darkest (0.27). Adventure and comedy posters are the busiest; horror and drama posters are the plainest.
+
+**Ratings.** As a side check, busier and more saturated posters go with slightly lower IMDb ratings, but the effect is tiny: about 0.07 rating points for each standard deviation of edge density. I wouldn't read much into it.
 
 ## Limitations and challenges
 
-- **Re-release posters.** TMDB shows the poster its users voted most popular, which isn't always the original theatrical poster. *(Describe what I found when spot-checking, and what I did about it.)*
-- **Multiple genres.** Most films have 2–3 genres. I used the first one listed among my seven for the ANOVA, which simplifies things.
-- **Popularity bias.** "Most-voted on TMDB" favors films people still watch today, especially for older years.
-- **What busy means.** Edge density and color count are proxies. They capture texture and detail but not layout.
-- **Processing time.** *(How long the image step took, and what I did to speed it up.)*
+- **Re-release posters.** TMDB shows the poster its users voted most popular, which isn't always the original theatrical poster. Spot-checking the extremes turned up at least one later design, *Zelig*'s all-text poster. TMDB doesn't record which poster is the original, so I kept its main poster. Some older films may look more modern than their original posters did, which would make change over time look smaller than it is.
+- **WebP files.** 8 posters failed to load at first. TMDB had sent them as WebP images with a `.jpg` file name. I fixed this by checking each file's first bytes and reading WebP files with the `webp` package.
+- **Multiple genres.** Most films have 2–3 genres. For the ANOVA I used the first listed genre among my seven, which simplifies things. Romance has only 47 films, so its estimates are the least reliable.
+- **Popularity bias.** "Most-voted on TMDB" favors films people still watch today, especially for older years, so the 1980s sample is the old movies that lasted, not all 1980s movies.
+- **What busy means.** Edge density and color count are proxies. They capture texture and detail but not layout, like how many faces or how much text a poster has.
+- **Processing time.** I was worried about processing thousands of images. Using TMDB's 342-pixel-wide posters and running k-means on a sample of 4,000 pixels per poster kept the whole image step to about 2 minutes.
 
 ## Features not covered in class
 

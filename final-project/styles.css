@@ -1,0 +1,508 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* =========================================================================
+   Have Movie Posters Gotten Darker and Busier? - report styles
+   Built on my DATA 606 lab styles, plus a cinema theme: a dark marquee
+   title, numbered "reels" for each section, and the poster color barcode.
+   ========================================================================= */
+
+:root {
+  --ink: #111111;
+  --body: #2f2f2f;
+  --muted: #8a8a8a;
+  --rule: #e6e6e6;
+  --paper: #ffffff;
+  --paper-warm: #faf8f5;
+  --code-bg: #1e1f22;
+  --output-bg: #f6f6f5;
+  --screen: #0e0e10;          /* dark "theater" background */
+  --screen-text: #f4f1ea;
+  --accent: #c0392b;          /* same red as the trend lines in the charts */
+  --accent-soft: #f7e3e0;
+  --display: 'Bebas Neue', 'Oswald', Impact, sans-serif;
+  --sans: 'Inter', 'Roboto', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+body {
+  font-family: var(--sans);
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.75;
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+main.content, #quarto-content main {
+  max-width: 800px;
+}
+
+::selection { background: var(--accent); color: #fff; }
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--ink); }
+
+/* -------------------------------------------------------------------------
+   Title block: the marquee
+   ------------------------------------------------------------------------- */
+
+#title-block-header {
+  background: var(--screen);
+  color: var(--screen-text);
+  margin: 1.5rem 0 0;
+  padding: 2.75rem 2.25rem 1.75rem;
+  border-radius: 18px 18px 0 0;
+  border-bottom: none;
+}
+
+/* With no barcode below it, the title card closes on its own */
+#title-block-header:last-child { border-radius: 18px; }
+
+h1.title {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 3.6rem;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  margin-bottom: 0.9rem;
+}
+
+.quarto-title .subtitle {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--accent);
+  filter: brightness(1.35);
+  margin: 0;
+}
+
+.quarto-title-meta {
+  margin-top: 1.75rem !important;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 2.5rem;
+}
+
+.quarto-title-meta-heading {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(244, 241, 234, 0.45);
+}
+
+.quarto-title-meta-contents,
+.quarto-title-meta-contents p {
+  color: var(--screen-text);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* -------------------------------------------------------------------------
+   Poster color barcode (the first chunk in the report)
+   ------------------------------------------------------------------------- */
+
+.poster-barcode {
+  background: var(--screen);
+  padding: 0.25rem 2.25rem 1.75rem;
+  border-radius: 0 0 18px 18px;
+  margin-top: -1px;            /* overlap the title card so no seam shows */
+  margin-bottom: 3.5rem;
+  position: relative;
+}
+
+.poster-barcode .bars {
+  display: grid;
+  grid-template-columns: repeat(46, 1fr);
+  grid-template-rows: repeat(45, 4px);
+  grid-auto-flow: column;
+  gap: 0 2px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.poster-barcode .bars i { display: block; }
+
+.poster-barcode .years {
+  display: grid;
+  grid-template-columns: repeat(46, 1fr);
+  gap: 0 2px;
+  margin-top: 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: rgba(244, 241, 234, 0.5);
+}
+
+.poster-barcode .caption {
+  margin: 1rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: rgba(244, 241, 234, 0.6);
+}
+
+.poster-barcode .caption strong { color: var(--screen-text); }
+
+/* The chunk that draws the barcode needs no card around it */
+div.cell:has(.poster-barcode) {
+  border: none;
+  margin: 0;
+  overflow: visible;
+}
+
+div.cell:has(.poster-barcode) .cell-output-display { padding: 0; }
+
+/* -------------------------------------------------------------------------
+   Headers: numbered "reels"
+   ------------------------------------------------------------------------- */
+
+main { counter-reset: reel; }
+
+h1, h2, h3, h4 {
+  font-family: var(--sans);
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+section.level2 > h2 {
+  counter-increment: reel;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-top: 5rem;
+  margin-bottom: 1.25rem;
+  padding-top: 1.75rem;
+  border-top: 2px solid var(--ink);
+  border-bottom: none;
+}
+
+section.level2 > h2::before {
+  content: "Reel " counter(reel, decimal-leading-zero);
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+
+section.level3 > h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-top: 3rem;
+  margin-bottom: 0.75rem;
+  padding-left: 0.85rem;
+  border-left: 3px solid var(--accent);
+  line-height: 1.35;
+}
+
+.anchorjs-link { display: none; }
+
+/* -------------------------------------------------------------------------
+   Body text
+   ------------------------------------------------------------------------- */
+
+p { margin-bottom: 1.1rem; }
+
+strong { color: var(--ink); font-weight: 700; }
+
+ul, ol { padding-left: 1.2rem; }
+li { margin-bottom: 0.45rem; }
+li::marker { color: var(--accent); }
+
+/* Research questions in the Motivation section */
+#motivation ol {
+  counter-reset: q;
+  list-style: none;
+  padding: 0;
+}
+
+#motivation ol > li {
+  counter-increment: q;
+  position: relative;
+  padding: 0.9rem 1.1rem 0.9rem 3.25rem;
+  margin-bottom: 0.6rem;
+  background: var(--paper-warm);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+#motivation ol > li::before {
+  content: counter(q);
+  position: absolute;
+  left: 1.1rem;
+  top: 0.55rem;
+  font-family: var(--display);
+  font-size: 1.7rem;
+  color: var(--accent);
+}
+
+/* Inline code like `score` */
+p code:not(.sourceCode),
+li code:not(.sourceCode),
+td code:not(.sourceCode) {
+  font-family: var(--mono);
+  font-size: 0.84em;
+  background: #f1f1f0;
+  color: var(--ink);
+  padding: 0.1em 0.4em;
+  border-radius: 4px;
+}
+
+/* -------------------------------------------------------------------------
+   Code cells: one card per chunk, folded code on top, output underneath
+   ------------------------------------------------------------------------- */
+
+div.cell {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 1.75rem 0;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+div.cell > * { margin: 0 !important; }
+
+/* The fold toggle */
+details.code-fold { margin: 0 !important; }
+
+details.code-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.25rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--paper-warm);
+  user-select: none;
+  transition: color 0.15s, background 0.15s;
+}
+
+details.code-fold > summary::-webkit-details-marker { display: none; }
+
+details.code-fold > summary::before {
+  content: "▸";
+  font-size: 0.7rem;
+  transition: transform 0.15s;
+}
+
+details.code-fold[open] > summary::before { transform: rotate(90deg); }
+
+details.code-fold > summary:hover { color: var(--ink); background: #f3f0eb; }
+
+details.code-fold[open] > summary {
+  background: var(--code-bg);
+  color: #9da0a6;
+  border-bottom: 1px solid #34363b;
+}
+
+/* Code: dark band, light text */
+div.sourceCode {
+  background: var(--code-bg) !important;
+  border: none;
+  border-radius: 0;
+  margin: 0 !important;
+}
+
+div.sourceCode pre.sourceCode,
+div.sourceCode pre {
+  background: transparent !important;
+  padding: 1rem 1.25rem;
+  margin: 0;
+}
+
+div.sourceCode code,
+pre code {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.code-copy-button { opacity: 0.5; }
+.code-copy-button:hover { opacity: 1; }
+
+/* R console output: quiet light-gray panel */
+.cell-output pre,
+.cell-output-stdout pre {
+  background: var(--output-bg);
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: #3d3d3d;
+}
+
+.cell-output-display {
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+}
+
+.cell-output-display p { margin: 0; }
+
+.cell-output-display img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Thin seam between stacked parts of one card */
+div.cell > * + * { border-top: 1px solid var(--rule); }
+
+/* -------------------------------------------------------------------------
+   Tables
+   ------------------------------------------------------------------------- */
+
+table {
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0 !important;
+}
+
+table caption {
+  caption-side: top;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  padding: 0 0 0.6rem;
+}
+
+table th {
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1.5px solid var(--ink) !important;
+  white-space: nowrap;
+}
+
+table td { border-color: var(--rule) !important; }
+
+table tbody tr { transition: background 0.12s; }
+table tbody tr:hover { background: var(--paper-warm); }
+
+/* The OSEMN workflow table: step names in red */
+#workflow table td:first-child strong {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+/* -------------------------------------------------------------------------
+   Conclusions: one card per finding
+   ------------------------------------------------------------------------- */
+
+#conclusions > p {
+  background: var(--paper-warm);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  padding: 1.1rem 1.35rem;
+  margin-bottom: 0.9rem;
+}
+
+#conclusions > p > strong:first-child {
+  display: block;
+  font-size: 1.05rem;
+  margin-bottom: 0.25rem;
+}
+
+/* Limitations: a clean ruled list */
+#limitations-and-challenges ul {
+  list-style: none;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+#limitations-and-challenges li {
+  padding: 0.9rem 0;
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+#limitations-and-challenges li > strong:first-child {
+  display: inline-block;
+  min-width: 100%;
+  color: var(--accent);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* Features not covered in class: highlighted chips */
+#features-not-covered-in-class ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+#features-not-covered-in-class li {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: var(--accent-soft);
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+#sources { font-size: 0.88rem; color: var(--muted); }
+#sources li::marker { color: var(--muted); }
+
+/* -------------------------------------------------------------------------
+   Table of contents
+   ------------------------------------------------------------------------- */
+
+#TOC #toc-title,
+#quarto-margin-sidebar #toc-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+#TOC .nav-link {
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-left: 2px solid transparent;
+  transition: color 0.12s, border-color 0.12s;
+}
+
+#TOC .nav-link:hover { color: var(--ink); }
+
+#TOC .nav-link.active {
+  color: var(--ink) !important;
+  font-weight: 600;
+  border-left-color: var(--accent) !important;
+}
+
+/* -------------------------------------------------------------------------
+   Small screens
+   ------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  #title-block-header { padding: 2rem 1.25rem 1.5rem; }
+  .poster-barcode { padding: 0.25rem 1.25rem 1.5rem; }
+  h1.title { font-size: 2.6rem; }
+  section.level2 > h2 { font-size: 1.55rem; }
+  .poster-barcode .bars { grid-template-rows: repeat(45, 3px); gap: 0 1px; }
+}
