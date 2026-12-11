@@ -1,0 +1,422 @@
+---
+# No `title:` here: the first slide below is a custom title slide with the
+# poster barcode, and a YAML title would add a second, default one.
+pagetitle: "Have Movie Posters Gotten Darker and Busier? | Dillon Leeper"
+format:
+  revealjs:
+    theme: [default, slides.scss]
+    width: 1280
+    height: 720
+    margin: 0.06
+    slide-number: true
+    progress: true
+    transition: fade
+    transition-speed: fast
+    hash-type: number
+    footer: "Dillon Leeper · DATA 607 Final Project"
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    dev: png
+    dpi: 150
+    dev.args: { bg: "transparent" }
+---
+
+```{r setup}
+# Same data as the report, read from GitHub so the slides render anywhere.
+library(tidyverse)
+library(broom)
+library(farver)
+library(patchwork)
+
+gh <- "https://raw.githubusercontent.com/dillonleeper/DATA-607/main/final-project/data/"
+study_genres <- c("Action", "Adventure", "Comedy", "Drama",
+                  "Horror", "Romance", "Science Fiction")
+
+movies <- read_csv(paste0(gh, "tmdb_movies.csv"), show_col_types = FALSE) |>
+  inner_join(read_csv(paste0(gh, "poster_features.csv"), show_col_types = FALSE),
+             by = "tmdb_id") |>
+  mutate(year = as.integer(substr(release_date, 1, 4)))
+
+primary <- movies |>
+  select(tmdb_id, genres) |>
+  separate_longer_delim(genres, delim = "|") |>
+  filter(genres %in% study_genres) |>
+  group_by(tmdb_id) |> slice(1) |> ungroup() |>
+  rename(primary_genre = genres)
+
+movies <- movies |> left_join(primary, by = "tmdb_id")
+in_genre <- filter(movies, !is.na(primary_genre))
+
+# Key results, calculated here so the numbers on the slides always match the data
+year_slope <- function(formula, data) {
+  tidy(lm(formula, data = data)) |> filter(term == "year")
+}
+bright_all   <- year_slope(brightness ~ year, movies)
+bright_genre <- year_slope(brightness ~ year + primary_genre, in_genre)
+edge_all     <- year_slope(edge_density ~ year, movies)
+colors_all   <- year_slope(n_colors ~ year, movies)
+sat_all      <- year_slope(saturation ~ year, movies)
+sat_genre    <- year_slope(saturation ~ year + primary_genre, in_genre)
+
+r2_year  <- summary(lm(brightness ~ year, movies))$r.squared
+r2_genre <- summary(lm(brightness ~ primary_genre, in_genre))$r.squared
+
+dark_genres <- c("Horror", "Science Fiction", "Action")
+dark_share <- in_genre |>
+  mutate(decade = floor(year / 10) * 10) |>
+  group_by(decade) |>
+  summarise(share = mean(primary_genre %in% dark_genres))
+
+pval   <- function(p) if (p < 0.001) "p < 0.001" else paste("p =", format(round(p, 3), nsmall = 2))
+decade <- function(est, digits = 3) sprintf(paste0("%+.", digits, "f"), est * 10)
+pct    <- function(x) paste0(round(100 * x), "%")
+
+# Chart look: dark "theater" background to match the slides
+screen <- "#0e0e10"; paper <- "#f4f1ea"; red <- "#e0533f"; grey <- "#6b6b70"
+theme_slides <- theme_minimal(base_size = 17, base_family = "sans") +
+  theme(text             = element_text(colour = paper),
+        axis.text        = element_text(colour = "#b9b5ad"),
+        axis.title       = element_text(colour = "#b9b5ad", size = 13),
+        panel.grid.major = element_line(colour = "#26262b"),
+        panel.grid.minor = element_blank(),
+        plot.title       = element_text(face = "bold", size = 18),
+        plot.subtitle    = element_text(colour = "#b9b5ad", size = 13),
+        plot.background  = element_rect(fill = "transparent", colour = NA),
+        panel.background = element_rect(fill = "transparent", colour = NA),
+        strip.text       = element_text(colour = paper, face = "bold"),
+        legend.position  = "bottom",
+        legend.text      = element_text(colour = paper))
+```
+
+## {.title-slide-custom background-color="#0e0e10"}
+
+::: {.kicker}
+DATA 607 · Final Project · Dillon Leeper
+:::
+
+::: {.big-title}
+Have movie posters gotten<br>darker and busier?
+:::
+
+```{r barcode}
+#| output: asis
+barcode <- movies |>
+  mutate(lightness = decode_colour(color1, to = "lab")[, "l"]) |>
+  arrange(year, desc(lightness))
+
+cat('<div class="poster-barcode"><div class="bars">',
+    paste0('<i style="background:', barcode$color1, '"></i>', collapse = ""),
+    '</div><div class="years">',
+    paste0('<span style="grid-column:', seq(1980, 2020, 10) - 1979, ' / span 10">',
+           seq(1980, 2020, 10), '</span>', collapse = ""),
+    '</div></div>', sep = "")
+```
+
+::: {.caption-small}
+Every poster in this project: `r format(nrow(movies), big.mark = ",")` movies, one tile each, colored by its most dominant color, 1980 to 2025.
+:::
+
+::: notes
+**[0:00 – 0:30] · 30 sec**
+
+- Hi, I'm Dillon. My final project asks whether movie posters have gotten darker and busier.
+- This strip is every poster in my data, 2,070 movies, colored by each poster's most dominant color. Each column is one year.
+- Keep that image in mind; we'll come back to why so much of it is black.
+:::
+
+## Why this question?
+
+::: {.columns}
+::: {.column width="55%"}
+- I grew up on movies, and **the poster is the first piece of a film most people see**
+- I'm not a fan of really busy posters... but I love the *Sorcerer's Stone* cover anyway
+- People say modern posters are **darker and more crowded**. Is that real, or does it just feel that way?
+:::
+
+::: {.column width="45%"}
+::: {.question-card}
+<span class="qnum">1</span> Have brightness, saturation and busyness **changed over time**?
+:::
+
+::: {.question-card}
+<span class="qnum">2</span> Do they differ by **genre**?
+:::
+:::
+:::
+
+::: notes
+**[0:30 – 1:15] · 45 sec**
+
+- Film is the art form that means the most to me, and the poster is the first thing people see.
+- My taste is mixed: I usually like minimalist posters, but I love some busy ones, like the Harry Potter DVD cover, probably out of nostalgia.
+- A common complaint is that modern posters are all dark and crowded. I wanted to measure it instead of guessing.
+- Two questions: did posters change over time, and do they differ by genre?
+:::
+
+## Data and workflow
+
+::: {.flow}
+::: {.flow-step}
+[Obtain]{.step-name}
+**TMDB API** (JSON): top 45 English-language films per year, 1980–2025, with genres and posters<br>**IMDb** (TSV): ratings, joined on IMDb ID
+:::
+
+::: {.flow-step}
+[Scrub]{.step-name}
+Parse dates, split multi-genre strings, assign one primary genre
+:::
+
+::: {.flow-step}
+[Explore]{.step-name}
+Turn each of `r format(nrow(movies), big.mark = ",")` posters into numbers with **image processing** in R
+:::
+
+::: {.flow-step}
+[Model]{.step-name}
+Linear regression on year; ANOVA across 7 genres
+:::
+
+::: {.flow-step}
+[Interpret]{.step-name}
+Charts + a Quarto report, reproducible from GitHub
+:::
+:::
+
+::: {.footnote-small}
+Scripts save the results as CSVs on GitHub, so the report runs **without an API key**.
+:::
+
+::: notes
+**[1:15 – 2:15] · 1 min**
+
+- I followed the OSEMN workflow.
+- Two data sources: the TMDB API for movies, genres and poster images, and IMDb's public ratings file, joined on each film's IMDb ID.
+- For each year I took the 45 most-voted English-language films, so about 2,070 movies.
+- The API and image steps run once in R scripts and save CSVs to GitHub, so anyone can rerun my report without an API key.
+:::
+
+## Turning a poster into numbers
+
+```{r examples}
+#| output: asis
+examples <- movies |> filter(tmdb_id %in% c(8681, 37165, 588)) |>
+  arrange(match(tmdb_id, c(8681, 37165, 588))) |>
+  mutate(label = c("Darkest", "Busiest", "Least busy"))
+
+cards <- pmap_chr(examples, \(title, poster_path, label, brightness, edge_density, n_colors, ...) {
+  paste0('<div class="poster-card"><div class="tag">', label, '</div>',
+         '<img src="https://image.tmdb.org/t/p/w342', poster_path, '" alt="', title, ' poster">',
+         '<div class="ptitle">', title, '</div>',
+         '<div class="stats">brightness <b>', sprintf("%.2f", brightness), '</b><br>',
+         'edge density <b>', sprintf("%.2f", edge_density), '</b><br>',
+         'colors <b>', n_colors, '</b></div></div>')
+})
+cat('<div class="poster-row">', paste(cards, collapse = ""), '</div>', sep = "")
+```
+
+::: {.measures}
+**Brightness** average luminance · **Saturation** color intensity · **Edge density** share of pixels on a sharp edge (Sobel filter) · **Colors** distinct colors · **Dominant colors** k-means clustering
+:::
+
+::: notes
+**[2:15 – 3:30] · 1 min 15 sec**
+
+- In R, a poster is a grid of pixels with red, green and blue values. From that I measure:
+  - brightness: average lightness
+  - saturation: how vivid the colors are
+  - busyness, two ways: edge density, the share of pixels on a sharp edge, found with a Sobel filter; and the number of distinct colors
+  - the dominant colors, using k-means clustering
+- Sanity check, because the numbers should match what you see:
+  - *Taken* is almost all black: brightness 0.03.
+  - *The Truman Show* is a photo mosaic, the busiest in the data.
+  - *Silent Hill* is fog, the least busy.
+- Image processing and k-means were my features not covered in class.
+:::
+
+## A challenge: 8 posters wouldn't load
+
+::: {.columns}
+::: {.column width="50%"}
+- The first run measured **2,062 of 2,070** posters
+- *Inception*, *Eternals* and 6 others failed, even though the files downloaded fine
+- I checked each file's **first bytes**: they weren't JPEGs at all. TMDB had sent **WebP** images with a `.jpg` name
+:::
+
+::: {.column width="50%"}
+::: {.bytes}
+<span class="lbl">Normal poster</span>
+`FF D8 FF E0 ... JFIF` → JPEG ✓
+
+<span class="lbl">Inception.jpg</span>
+`52 49 46 46 ... WEBP` → "RIFF" = WebP ✗
+:::
+
+```r
+first4  <- readBin(file, "raw", 4)
+is_webp <- rawToChar(first4) == "RIFF"
+
+img <- if (is_webp) read_webp(file) else
+                    readJPEG(file)
+```
+
+::: {.result-line}
+Result: all **2,070** posters measured
+:::
+:::
+:::
+
+::: notes
+**[3:30 – 4:30] · 1 min**
+
+- My challenge: on the first run, 8 posters failed, including *Inception* and *Eternals*.
+- The files had downloaded and weren't empty, so I looked at the first bytes of each file.
+- A real JPEG starts with FF D8. These started with RIFF... WEBP. TMDB had served WebP images with a .jpg name.
+- The fix is two lines: check the first four bytes, and read WebP files with the webp package. After that, all 2,070 posters were measured.
+- Lesson: don't trust a file extension.
+:::
+
+## Darker? Only because of *which* movies are popular
+
+::: {.columns}
+::: {.column width="38%"}
+::: {.stat}
+<span class="num">`r decade(bright_all$estimate)`</span>
+brightness per decade, all movies<br>(`r pval(bright_all$p.value)`): tiny
+:::
+
+::: {.stat}
+<span class="num">`r pval(bright_genre$p.value)`</span>
+after controlling for genre:<br>**the trend disappears**
+:::
+
+::: {.stat}
+<span class="num">`r pct(min(dark_share$share[dark_share$decade <= 2000]))`–`r pct(max(dark_share$share[dark_share$decade <= 2000]))` → `r pct(dark_share$share[dark_share$decade == 2020])`</span>
+share of action, sci-fi and horror, 1980s–2000s vs. 2020s
+:::
+:::
+
+::: {.column width="62%"}
+```{r darker}
+#| fig-width: 7.2
+#| fig-height: 5.2
+by_genre <- in_genre |>
+  group_by(primary_genre) |>
+  summarise(brightness = mean(brightness)) |>
+  mutate(dark = primary_genre %in% dark_genres)
+
+p1 <- ggplot(by_genre, aes(brightness, fct_reorder(primary_genre, brightness), fill = dark)) +
+  geom_col(width = 0.7) +
+  scale_fill_manual(values = c(`TRUE` = red, `FALSE` = grey), guide = "none") +
+  labs(title = "Average poster brightness", x = NULL, y = NULL)
+
+p2 <- in_genre |>
+  mutate(decade = paste0(floor(year / 10) * 10, "s"),
+         dark = primary_genre %in% dark_genres) |>
+  count(decade, dark) |>
+  group_by(decade) |> mutate(share = n / sum(n)) |> ungroup() |>
+  filter(dark) |>
+  ggplot(aes(decade, share)) +
+  geom_col(fill = red, width = 0.7) +
+  geom_text(aes(label = scales::percent(share, accuracy = 1)), vjust = -0.4,
+            colour = paper, size = 4.5) +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 0.75)) +
+  labs(title = "Share that are action, sci-fi or horror", x = NULL, y = NULL)
+
+p1 / p2 & theme_slides
+```
+:::
+:::
+
+::: notes
+**[4:30 – 6:00] · 1 min 30 sec · the key slide, slow down here**
+
+- Have posters gotten darker? Across all movies, brightness drops a tiny bit each decade, and it's just barely significant.
+- But once I control for genre, the trend disappears completely. Within any one genre, posters are about as bright as in 1980.
+- Top chart: action, sci-fi and horror posters are the darkest. Comedy and romance are the brightest.
+- Bottom chart: those dark genres went from about a third of popular movies to 61% in the 2020s.
+- So people who say posters got darker are noticing something real, but the cause is the movies we watch, not how posters are designed.
+:::
+
+## Busier? No. More vivid? Yes.
+
+::: {.columns}
+::: {.column width="62%"}
+```{r busier}
+#| fig-width: 7.2
+#| fig-height: 5
+movies |>
+  select(year, `Edge density (busyness)` = edge_density, Saturation = saturation) |>
+  pivot_longer(-year) |>
+  group_by(name, year) |> summarise(value = mean(value), .groups = "drop") |>
+  ggplot(aes(year, value)) +
+  geom_line(colour = grey) +
+  geom_point(colour = grey, size = 1.2) +
+  geom_smooth(method = "lm", colour = red, fill = red, alpha = 0.15) +
+  facet_wrap(~ name, ncol = 1, scales = "free_y") +
+  labs(title = "Yearly average, with linear trend", x = NULL, y = NULL) +
+  theme_slides
+```
+:::
+
+::: {.column width="38%"}
+::: {.stat}
+<span class="num">No change</span>
+edge density (`r pval(edge_all$p.value)`) and color count (`r pval(colors_all$p.value)`): **not busier**
+:::
+
+::: {.stat}
+<span class="num">`r decade(sat_all$estimate)`</span>
+saturation per decade (`r pval(sat_all$p.value)`), and it holds within genres (`r pval(sat_genre$p.value)`)
+:::
+
+::: {.stat}
+<span class="num">`r pct(r2_genre)` vs `r round(100 * r2_year, 1)`%</span>
+of brightness explained by **genre** vs. by **year**
+:::
+:::
+:::
+
+::: notes
+**[6:00 – 7:15] · 1 min 15 sec**
+
+- Have posters gotten busier? No. Neither edge density nor the number of colors changed over time. I fail to reject "no change."
+- What did change is saturation: posters are a bit more vivid now, and that holds within genres too.
+- The biggest takeaway: genre explains about 15% of the differences in brightness, while year explains 0.2%. A poster's genre tells you much more about how it looks than its release year does.
+:::
+
+## What I learned
+
+::: {.takeaways}
+::: {.takeaway}
+[01]{.tnum} Posters look darker because **dark genres took over the most popular movies**, not because design changed
+:::
+
+::: {.takeaway}
+[02]{.tnum} Posters did **not** get busier, but they did get **more saturated**
+:::
+
+::: {.takeaway}
+[03]{.tnum} **Genre** shapes a poster far more than its **decade**
+:::
+:::
+
+::: {.next-steps}
+**Next:** compare against original theatrical posters · count faces and text · add non-English films
+:::
+
+::: {.links}
+Report and code: github.com/dillonleeper/DATA-607 → `final-project/`
+:::
+
+::: notes
+**[7:15 – 8:00] · 45 sec**
+
+- Three takeaways: posters seem darker because dark genres took over, they didn't get busier but got more vivid, and genre matters far more than decade.
+- Next, I'd check against original theatrical posters, since TMDB sometimes shows re-release designs, count faces and text to measure busyness more directly, and add international films.
+- Everything is on GitHub, and the report reruns from there. Thanks!
+:::
