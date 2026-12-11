@@ -309,7 +309,11 @@ features_long |>
 
 ### Dominant poster colors over time
 
-Each tile below is one movie, colored by its poster's most dominant color (from k-means). Within each year the films are sorted from light to dark.
+How to read this chart:
+
+- **Each small square is one movie,** filled with its poster's dominant color. That's the average color of the biggest of the 5 color groups k-means found in the poster.
+- **Each column is one release year.** Its height is how many of that year's 45 movies have this primary genre, so Action and Drama have tall columns and Romance has only a few tiles.
+- **Within each column, posters are sorted by lightness,** with the lightest at the bottom and the darkest at the top.
 
 ```{r color-timeline}
 #| fig-height: 9
@@ -326,10 +330,38 @@ ggplot(color_tiles, aes(year, rank, fill = color1)) +
   scale_fill_identity() +
   facet_wrap(~ primary_genre, ncol = 2, scales = "free_y") +
   labs(title = "Most dominant poster color for each movie",
-       subtitle = "One tile per movie, sorted light to dark within each year",
+       subtitle = "One square per movie. Columns are years; lightest posters at the bottom, darkest at the top",
        x = "Release year", y = NULL) +
   theme(axis.text.y = element_blank(), panel.grid = element_blank())
 ```
+
+```{r black-dominant}
+# How often is the dominant color near-black? (Lab lightness under 20)
+lightness_of <- function(hex) decode_colour(hex, to = "lab")[, "l"]
+
+dark_check <- movies |>
+  mutate(
+    l1 = lightness_of(color1), l2 = lightness_of(color2), l3 = lightness_of(color3),
+    black_dominant = l1 < 20,
+    # share of the poster covered by near-black color groups (top 3 groups)
+    black_share = color1_share * (l1 < 20) +
+                  coalesce(color2_share * (l2 < 20), 0) +
+                  coalesce(color3_share * (l3 < 20), 0),
+    decade = paste0(floor(year / 10) * 10, "s")
+  )
+
+pct_black     <- round(100 * mean(dark_check$black_dominant))
+median_share  <- round(100 * median(dark_check$color1_share))
+pct_half_dark <- round(100 * mean(dark_check$black_share > 0.5))
+
+dark_check |>
+  group_by(decade) |>
+  summarise(`Posters with a near-black dominant color` =
+              scales::percent(mean(black_dominant), accuracy = 1)) |>
+  kable(col.names = c("Decade", "Posters with a near-black dominant color"))
+```
+
+Most squares are black, but that doesn't mean most posters are black. For `r pct_black`% of posters the dominant color is near-black. But the dominant color group typically covers only `r median_share`% of a poster, and only `r pct_half_dark`% of posters are more than half near-black. Dark backgrounds and shadows form one large group of nearly the same color, so they tend to win. The colorful parts, like faces, title text and explosions, are split across several smaller groups. The share of black-dominant posters is about the same in every decade, which fits the conclusion that posters within a genre didn't get darker.
 
 ### Why the darkening disappears once genre is controlled for
 
@@ -383,6 +415,13 @@ movies |>
 
 **Ratings.** As a side check, busier and more saturated posters go with slightly lower IMDb ratings, but the effect is tiny: about 0.07 rating points for each standard deviation of edge density. I wouldn't read much into it.
 
+### Next steps
+
+- **Verify with original posters.** Match a sample of older films to their original theatrical posters (from IMP Awards or similar archives) and check whether brightness and busyness change when re-release designs are swapped out.
+- **Measure busyness more directly.** Count faces and text on each poster with a face-detection or OCR model, which would capture the "crowded cast" look better than edges do.
+- **Extend the data.** Add non-English films and less popular titles to see whether the genre shift is specific to popular English-language movies.
+- **Update yearly.** The scripts rebuild everything from the API, so adding 2026 and later releases only means changing `years` in `R/01_get_tmdb.R` and rerunning `run_all.R`.
+
 ## Limitations and challenges
 
 - **Re-release posters.** TMDB shows the poster its users voted most popular, which isn't always the original theatrical poster. Spot-checking the extremes turned up at least one later design, *Zelig*'s all-text poster. TMDB doesn't record which poster is the original, so I kept its main poster. Some older films may look more modern than their original posters did, which would make change over time look smaller than it is.
@@ -396,6 +435,13 @@ movies |>
 
 - Image processing in R: reading JPEGs as arrays, computing luminance and saturation, and edge detection with a Sobel filter
 - K-means clustering in Lab color space to extract dominant colors
+
+## AI use
+
+I used Claude Code with Claude Opus 5.5 throughout this project. It helped me set up the project, write and test the data collection and image processing scripts, debug the WebP poster problem, draft parts of the write-up and style the report. I reviewed the code and results and can explain how each step works. The complete transcript of my conversation is in the repo: [`ai-transcript.md`](https://github.com/dillonleeper/DATA-607/blob/main/final-project/ai-transcript.md). I removed my TMDB API credentials from it.
+
+- Anthropic. (2026). Claude Opus 5.5 [Large language model]. https://claude.ai. Accessed December 6–11, 2026.
+- Anthropic. (2026). Claude Code [Computer software]. https://claude.com/product/claude-code. Accessed December 6–11, 2026.
 
 ## Sources
 
