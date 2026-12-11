@@ -1,0 +1,392 @@
+/*-- scss:defaults --*/
+
+// Slide theme for the final project presentation.
+// Same cinema look as the report (styles.css), but the whole slide is the
+// dark "theater" and the text is light.
+
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+$screen: #0e0e10;
+$screen-2: #17171a;
+$paper: #f4f1ea;
+$muted: #9c988f;
+$red: #e0533f;            // a little brighter than the report's red, for dark slides
+$rule: #2a2a2f;
+
+$body-bg: $screen;
+$body-color: $paper;
+$link-color: $red;
+$font-family-sans-serif: 'Inter', system-ui, -apple-system, sans-serif;
+$font-family-monospace: 'JetBrains Mono', Consolas, monospace;
+$presentation-font-size-root: 30px;
+$presentation-line-height: 1.45;
+$presentation-heading-font: 'Bebas Neue', 'Oswald', Impact, sans-serif;
+$presentation-heading-color: #ffffff;
+$presentation-heading-font-weight: 400;
+$presentation-h2-font-size: 2.1em;
+$presentation-heading-text-transform: none;
+$presentation-heading-letter-spacing: 0.01em;
+$code-block-bg: #1e1f22;
+$code-color: $paper;
+
+/*-- scss:rules --*/
+
+.reveal {
+  -webkit-font-smoothing: antialiased;
+}
+
+.reveal ::selection { background: $red; color: #fff; }
+
+/* Slide titles: Bebas Neue with a short red rule underneath */
+.reveal h2 {
+  margin-bottom: 0.7em;
+  padding-bottom: 0.25em;
+  position: relative;
+}
+
+.reveal h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 64px;
+  height: 4px;
+  background: $red;
+  border-radius: 2px;
+}
+
+.reveal strong { color: #fff; font-weight: 700; }
+.reveal em { color: #fff; }
+
+.reveal ul { margin-left: 0.2em; }
+.reveal li { margin-bottom: 0.55em; }
+.reveal li::marker { color: $red; }
+
+.reveal code {
+  font-size: 0.85em;
+  background: #23232a;
+  color: $paper;
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+}
+
+.reveal pre {
+  box-shadow: none;
+  border-radius: 10px;
+  font-size: 0.6em;
+  margin: 0.8em 0;
+}
+
+.reveal pre code {
+  background: #1e1f22;
+  padding: 0.9em 1.1em;
+  max-height: none;
+}
+
+/* Footer and slide number */
+.reveal .footer {
+  font-size: 0.42em;
+  color: $muted;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reveal .slide-number {
+  background: transparent;
+  color: $muted;
+  font-family: $font-family-monospace;
+  font-size: 0.5em;
+}
+
+.reveal .progress { color: $red; height: 3px; }
+
+/* ---------------------------------------------------------------------- */
+/* Title slide                                                             */
+/* ---------------------------------------------------------------------- */
+
+.reveal .title-slide-custom h2 { display: none; }
+
+.reveal .kicker {
+  font-size: 0.5em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: $red;
+  margin-top: 0.4em;
+}
+
+.reveal .big-title,
+.reveal .big-title p {
+  font-family: $presentation-heading-font;
+  font-size: 3.4em;
+  line-height: 0.95;
+  color: #fff;
+  margin: 0.2em 0 0.4em;
+}
+
+.reveal .big-title p { font-size: 1em; margin: 0; }
+
+.reveal .poster-barcode .bars {
+  display: grid;
+  grid-template-columns: repeat(46, 1fr);
+  grid-template-rows: repeat(45, 4px);
+  grid-auto-flow: column;
+  gap: 0 3px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.reveal .poster-barcode .bars i { display: block; }
+
+.reveal .poster-barcode .years {
+  display: grid;
+  grid-template-columns: repeat(46, 1fr);
+  gap: 0 3px;
+  margin-top: 0.4em;
+  font-family: $font-family-monospace;
+  font-size: 0.42em;
+  color: $muted;
+}
+
+.reveal .caption-small {
+  font-size: 0.48em;
+  color: $muted;
+  margin-top: 0.6em;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Motivation: question cards                                              */
+/* ---------------------------------------------------------------------- */
+
+.reveal .question-card {
+  position: relative;
+  background: $screen-2;
+  border: 1px solid $rule;
+  border-radius: 14px;
+  padding: 0.7em 0.9em 0.7em 2.6em;
+  margin-bottom: 0.6em;
+  font-size: 0.85em;
+}
+
+.reveal .question-card .qnum {
+  position: absolute;
+  left: 0.6em;
+  top: 0.15em;
+  font-family: $presentation-heading-font;
+  font-size: 2.1em;
+  color: $red;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Workflow: five steps in a row                                           */
+/* ---------------------------------------------------------------------- */
+
+.reveal .flow {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1.1fr 1fr 1fr;
+  gap: 14px;
+  margin-top: 0.3em;
+}
+
+.reveal .flow-step {
+  background: $screen-2;
+  border: 1px solid $rule;
+  border-top: 4px solid $red;
+  border-radius: 12px;
+  padding: 0.7em 0.8em 0.9em;
+  font-size: 0.62em;
+  line-height: 1.5;
+  color: #d9d5cc;
+}
+
+.reveal .flow-step p { margin: 0 0 0.4em; }
+
+.reveal .flow-step .step-name {
+  display: block;
+  font-family: $presentation-heading-font;
+  font-size: 1.9em;
+  letter-spacing: 0.05em;
+  color: $red;
+  margin-bottom: 0.2em;
+}
+
+.reveal .footnote-small {
+  margin-top: 1.1em;
+  font-size: 0.55em;
+  color: $muted;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Poster examples                                                         */
+/* ---------------------------------------------------------------------- */
+
+.reveal .poster-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  margin-top: 0.1em;
+}
+
+.reveal .poster-card {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 18px;
+  align-items: start;
+}
+
+.reveal .poster-card img {
+  grid-row: 1 / span 3;
+  width: 200px;
+  margin: 0;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.reveal .poster-card .tag {
+  font-family: $presentation-heading-font;
+  font-size: 0.85em;
+  letter-spacing: 0.08em;
+  color: $red;
+}
+
+.reveal .poster-card .ptitle {
+  font-weight: 700;
+  font-size: 0.62em;
+  color: #fff;
+  margin-bottom: 0.5em;
+  line-height: 1.25;
+}
+
+.reveal .poster-card .stats {
+  font-size: 0.52em;
+  line-height: 1.7;
+  color: $muted;
+}
+
+.reveal .poster-card .stats b {
+  color: $paper;
+  font-family: $font-family-monospace;
+  font-weight: 500;
+}
+
+.reveal .measures {
+  margin-top: 1.1em;
+  padding-top: 0.7em;
+  border-top: 1px solid $rule;
+  font-size: 0.55em;
+  color: $muted;
+  line-height: 1.7;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Challenge slide                                                         */
+/* ---------------------------------------------------------------------- */
+
+.reveal .bytes {
+  background: $screen-2;
+  border: 1px solid $rule;
+  border-radius: 12px;
+  padding: 0.7em 1em;
+  font-size: 0.66em;
+  line-height: 1.6;
+}
+
+.reveal .bytes p { margin: 0 0 0.5em; }
+.reveal .bytes p:last-child { margin-bottom: 0; }
+
+.reveal .bytes .lbl {
+  display: block;
+  font-size: 0.78em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: $muted;
+}
+
+.reveal .result-line {
+  font-size: 0.65em;
+  color: $paper;
+  border-left: 4px solid $red;
+  padding-left: 0.6em;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Big-number stat blocks                                                  */
+/* ---------------------------------------------------------------------- */
+
+.reveal .stat {
+  border-left: 4px solid $red;
+  padding: 0.1em 0 0.1em 0.7em;
+  margin-bottom: 0.95em;
+  font-size: 0.55em;
+  line-height: 1.4;
+  color: #d9d5cc;
+}
+
+.reveal .stat .num {
+  display: block;
+  font-family: $presentation-heading-font;
+  font-size: 2.3em;
+  line-height: 1.05;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+
+.reveal .stat .num code {
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 1em;
+  color: inherit;
+}
+
+.reveal .cell-output-display img {
+  margin: 0;
+  max-height: 500px;   // leaves room for the footer
+}
+
+.reveal pre code { white-space: pre; overflow: visible; }
+
+/* ---------------------------------------------------------------------- */
+/* Closing slide                                                           */
+/* ---------------------------------------------------------------------- */
+
+.reveal .takeaways {
+  display: grid;
+  gap: 0.45em;
+}
+
+.reveal .takeaway {
+  background: $screen-2;
+  border: 1px solid $rule;
+  border-radius: 14px;
+  padding: 0.55em 0.9em;
+  font-size: 0.8em;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+}
+
+.reveal .takeaway p { margin: 0; }
+
+.reveal .takeaway .tnum {
+  font-family: $presentation-heading-font;
+  font-size: 1.5em;
+  color: $red;
+}
+
+.reveal .next-steps {
+  margin-top: 1.2em;
+  font-size: 0.65em;
+  color: #d9d5cc;
+}
+
+.reveal .links {
+  margin-top: 0.6em;
+  font-size: 0.58em;
+  color: $muted;
+}
+
+/* Speaker notes view (press S) */
+.reveal .speaker-notes { font-size: 0.6em; }
