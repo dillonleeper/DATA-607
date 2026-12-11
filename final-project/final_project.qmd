@@ -309,7 +309,11 @@ features_long |>
 
 ### Dominant poster colors over time
 
-Each tile below is one movie, colored by its poster's most dominant color (from k-means). Within each year the films are sorted from light to dark.
+How to read this chart:
+
+- **Each small square is one movie,** filled with its poster's dominant color. That's the average color of the biggest of the 5 color groups k-means found in the poster.
+- **Each column is one release year.** Its height is how many of that year's 45 movies have this primary genre, so Action and Drama have tall columns and Romance has only a few tiles.
+- **Within each column, posters are sorted by lightness,** with the lightest at the bottom and the darkest at the top.
 
 ```{r color-timeline}
 #| fig-height: 9
@@ -326,10 +330,38 @@ ggplot(color_tiles, aes(year, rank, fill = color1)) +
   scale_fill_identity() +
   facet_wrap(~ primary_genre, ncol = 2, scales = "free_y") +
   labs(title = "Most dominant poster color for each movie",
-       subtitle = "One tile per movie, sorted light to dark within each year",
+       subtitle = "One square per movie. Columns are years; lightest posters at the bottom, darkest at the top",
        x = "Release year", y = NULL) +
   theme(axis.text.y = element_blank(), panel.grid = element_blank())
 ```
+
+```{r black-dominant}
+# How often is the dominant color near-black? (Lab lightness under 20)
+lightness_of <- function(hex) decode_colour(hex, to = "lab")[, "l"]
+
+dark_check <- movies |>
+  mutate(
+    l1 = lightness_of(color1), l2 = lightness_of(color2), l3 = lightness_of(color3),
+    black_dominant = l1 < 20,
+    # share of the poster covered by near-black color groups (top 3 groups)
+    black_share = color1_share * (l1 < 20) +
+                  coalesce(color2_share * (l2 < 20), 0) +
+                  coalesce(color3_share * (l3 < 20), 0),
+    decade = paste0(floor(year / 10) * 10, "s")
+  )
+
+pct_black     <- round(100 * mean(dark_check$black_dominant))
+median_share  <- round(100 * median(dark_check$color1_share))
+pct_half_dark <- round(100 * mean(dark_check$black_share > 0.5))
+
+dark_check |>
+  group_by(decade) |>
+  summarise(`Posters with a near-black dominant color` =
+              scales::percent(mean(black_dominant), accuracy = 1)) |>
+  kable(col.names = c("Decade", "Posters with a near-black dominant color"))
+```
+
+Most squares are black, but that doesn't mean most posters are black. For `r pct_black`% of posters the dominant color is near-black. But the dominant color group typically covers only `r median_share`% of a poster, and only `r pct_half_dark`% of posters are more than half near-black. Dark backgrounds and shadows form one large group of nearly the same color, so they tend to win. The colorful parts, like faces, title text and explosions, are split across several smaller groups. The share of black-dominant posters is about the same in every decade, which fits the conclusion that posters within a genre didn't get darker.
 
 ### Why the darkening disappears once genre is controlled for
 
