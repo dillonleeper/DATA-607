@@ -383,6 +383,13 @@ movies |>
 
 **Ratings.** As a side check, busier and more saturated posters go with slightly lower IMDb ratings, but the effect is tiny: about 0.07 rating points for each standard deviation of edge density. I wouldn't read much into it.
 
+### Next steps
+
+- **Verify with original posters.** Match a sample of older films to their original theatrical posters (from IMP Awards or similar archives) and check whether brightness and busyness change when re-release designs are swapped out.
+- **Measure busyness more directly.** Count faces and text on each poster with a face-detection or OCR model, which would capture the "crowded cast" look better than edges do.
+- **Extend the data.** Add non-English films and less popular titles to see whether the genre shift is specific to popular English-language movies.
+- **Update yearly.** The scripts rebuild everything from the API, so adding 2026 and later releases only means changing `years` in `R/01_get_tmdb.R` and rerunning `run_all.R`.
+
 ## Limitations and challenges
 
 - **Re-release posters.** TMDB shows the poster its users voted most popular, which isn't always the original theatrical poster. Spot-checking the extremes turned up at least one later design, *Zelig*'s all-text poster. TMDB doesn't record which poster is the original, so I kept its main poster. Some older films may look more modern than their original posters did, which would make change over time look smaller than it is.
@@ -396,6 +403,13 @@ movies |>
 
 - Image processing in R: reading JPEGs as arrays, computing luminance and saturation, and edge detection with a Sobel filter
 - K-means clustering in Lab color space to extract dominant colors
+
+## AI use
+
+I used Claude Code with Claude Opus 5.5 throughout this project. It helped me set up the project, write and test the data collection and image processing scripts, debug the WebP poster problem, draft parts of the write-up and style the report. I reviewed the code and results and can explain how each step works. The complete transcript of my conversation is in the repo: [`ai-transcript.md`](https://github.com/dillonleeper/DATA-607/blob/main/final-project/ai-transcript.md). I removed my TMDB API credentials from it.
+
+- Anthropic. (2026). Claude Opus 5.5 [Large language model]. https://claude.ai. Accessed December 6–11, 2026.
+- Anthropic. (2026). Claude Code [Computer software]. https://claude.com/product/claude-code. Accessed December 6–11, 2026.
 
 ## Sources
 

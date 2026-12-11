@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Dillon Leeper">
-<meta name="dcterms.date" content="2026-12-06">
+<meta name="dcterms.date" content="2026-12-11">
 
 <title>Have Movie Posters Gotten Darker and Busier?</title>
 <style>
@@ -2698,9 +2698,13 @@ section.level2 > h2 { font-size: 1.55rem; }
   <li><a href="#why-the-darkening-disappears-once-genre-is-controlled-for" id="toc-why-the-darkening-disappears-once-genre-is-controlled-for" class="nav-link" data-scroll-target="#why-the-darkening-disappears-once-genre-is-controlled-for">Why the darkening disappears once genre is controlled for</a></li>
   <li><a href="#do-posters-relate-to-ratings" id="toc-do-posters-relate-to-ratings" class="nav-link" data-scroll-target="#do-posters-relate-to-ratings">Do posters relate to ratings?</a></li>
   </ul></li>
-  <li><a href="#conclusions" id="toc-conclusions" class="nav-link" data-scroll-target="#conclusions">Conclusions</a></li>
+  <li><a href="#conclusions" id="toc-conclusions" class="nav-link" data-scroll-target="#conclusions">Conclusions</a>
+  <ul class="collapse">
+  <li><a href="#next-steps" id="toc-next-steps" class="nav-link" data-scroll-target="#next-steps">Next steps</a></li>
+  </ul></li>
   <li><a href="#limitations-and-challenges" id="toc-limitations-and-challenges" class="nav-link" data-scroll-target="#limitations-and-challenges">Limitations and challenges</a></li>
   <li><a href="#features-not-covered-in-class" id="toc-features-not-covered-in-class" class="nav-link" data-scroll-target="#features-not-covered-in-class">Features not covered in class</a></li>
+  <li><a href="#ai-use" id="toc-ai-use" class="nav-link" data-scroll-target="#ai-use">AI use</a></li>
   <li><a href="#sources" id="toc-sources" class="nav-link" data-scroll-target="#sources">Sources</a></li>
   </ul>
 </nav>
@@ -2727,7 +2731,7 @@ section.level2 > h2 { font-size: 1.55rem; }
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 6, 2026</p>
+      <p class="date">December 11, 2026</p>
     </div>
   </div>
   
@@ -3666,6 +3670,15 @@ $ color3_share  &lt;dbl&gt; 0.09850, 0.23825, 0.17750, 0.16750, 0.10750, 0.11550
 <p><strong>What did change: saturation.</strong> Posters have become more vivid, by about 0.012 per decade (p = 0.0001), and that trend holds within genres too (p = 0.004).</p>
 <p><strong>Genre matters much more than year.</strong> All four measures differ strongly across genres (ANOVA and Kruskal–Wallis, all p &lt; 0.001). Release year explains about 0.2% of the variation in brightness, while genre explains about 15%. Comedy posters are the brightest (average 0.50), and horror posters the darkest (0.27). Adventure and comedy posters are the busiest; horror and drama posters are the plainest.</p>
 <p><strong>Ratings.</strong> As a side check, busier and more saturated posters go with slightly lower IMDb ratings, but the effect is tiny: about 0.07 rating points for each standard deviation of edge density. I wouldn’t read much into it.</p>
+<section id="next-steps" class="level3">
+<h3 class="anchored" data-anchor-id="next-steps">Next steps</h3>
+<ul>
+<li><strong>Verify with original posters.</strong> Match a sample of older films to their original theatrical posters (from IMP Awards or similar archives) and check whether brightness and busyness change when re-release designs are swapped out.</li>
+<li><strong>Measure busyness more directly.</strong> Count faces and text on each poster with a face-detection or OCR model, which would capture the “crowded cast” look better than edges do.</li>
+<li><strong>Extend the data.</strong> Add non-English films and less popular titles to see whether the genre shift is specific to popular English-language movies.</li>
+<li><strong>Update yearly.</strong> The scripts rebuild everything from the API, so adding 2026 and later releases only means changing <code>years</code> in <code>R/01_get_tmdb.R</code> and rerunning <code>run_all.R</code>.</li>
+</ul>
+</section>
 </section>
 <section id="limitations-and-challenges" class="level2">
 <h2 class="anchored" data-anchor-id="limitations-and-challenges">Limitations and challenges</h2>
@@ -3683,6 +3696,14 @@ $ color3_share  &lt;dbl&gt; 0.09850, 0.23825, 0.17750, 0.16750, 0.10750, 0.11550
 <ul>
 <li>Image processing in R: reading JPEGs as arrays, computing luminance and saturation, and edge detection with a Sobel filter</li>
 <li>K-means clustering in Lab color space to extract dominant colors</li>
+</ul>
+</section>
+<section id="ai-use" class="level2">
+<h2 class="anchored" data-anchor-id="ai-use">AI use</h2>
+<p>I used Claude Code with Claude Opus 5.5 throughout this project. It helped me set up the project, write and test the data collection and image processing scripts, debug the WebP poster problem, draft parts of the write-up and style the report. I reviewed the code and results and can explain how each step works. The complete transcript of my conversation is in the repo: <a href="https://github.com/dillonleeper/DATA-607/blob/main/final-project/ai-transcript.md"><code>ai-transcript.md</code></a>. I removed my TMDB API credentials from it.</p>
+<ul>
+<li>Anthropic. (2026). Claude Opus 5.5 [Large language model]. https://claude.ai. Accessed December 6–11, 2026.</li>
+<li>Anthropic. (2026). Claude Code [Computer software]. https://claude.com/product/claude-code. Accessed December 6–11, 2026.</li>
 </ul>
 </section>
 <section id="sources" class="level2">
